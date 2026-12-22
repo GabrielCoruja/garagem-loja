@@ -1,6 +1,6 @@
 # 🛒 Loja da Garagem Coruja
 
-[![CI](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/ci.yml)
+[![CI](https://github.com/GabrielCoruja/garagem-loja/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielCoruja/garagem-loja/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java_21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
@@ -49,8 +49,8 @@ O formato das mensagens é o [CloudEvents](https://cloudevents.io/), e os testes
 Com Docker:
 
 ```sh
-git clone https://github.com/GabrielCoruja/shopping_cart.git
-cd shopping_cart
+git clone https://github.com/GabrielCoruja/garagem-loja.git
+cd garagem-loja
 docker compose up --build
 ```
 
