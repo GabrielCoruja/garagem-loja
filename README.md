@@ -1,6 +1,6 @@
 # 🛒 Loja da Garagem Coruja
 
-[![CI](https://github.com/GabrielCoruja/garagem-loja/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielCoruja/garagem-loja/actions/workflows/ci.yml)
+[![CI](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java_21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
@@ -10,7 +10,7 @@
 
 Peças e acessórios para elétricos clássicos. O carro da vitrine começa vazio, e cada peça que entra no carrinho voa da prateleira para o lugar dela.
 
-A Loja é um dos quatro sistemas da [Garagem Coruja](https://github.com/GabrielCoruja/garagem-central). Cada um tem o próprio servidor e o próprio banco, e eles só conversam por mensagens no RabbitMQ.
+A Loja é um dos quatro sistemas da [Garagem Coruja](https://github.com/GabrielCoruja/GabrielCoruja.github.io/tree/main/garagem-central). Cada um tem o próprio servidor e o próprio banco, e eles só conversam por mensagens no RabbitMQ.
 
 **Abra a demonstração: https://gabrielcoruja.github.io/garagem-loja/**
 
@@ -49,8 +49,8 @@ O formato das mensagens é o [CloudEvents](https://cloudevents.io/), e os testes
 Com Docker:
 
 ```sh
-git clone https://github.com/GabrielCoruja/garagem-loja.git
-cd garagem-loja
+git clone https://github.com/GabrielCoruja/shopping_cart.git
+cd shopping_cart
 docker compose up --build
 ```
 
@@ -61,7 +61,7 @@ docker compose up --build
 | http://localhost:3003/swagger-ui/index.html | Documentação da API |
 | http://localhost:15672 | Painel do RabbitMQ (guest, guest) |
 
-Só com a Loja no ar, os pedidos ficam esperando a Oficina. Para ver a conversa inteira, use o [garagem-central](https://github.com/GabrielCoruja/garagem-central), que sobe os quatro sistemas juntos.
+Só com a Loja no ar, os pedidos ficam esperando a Oficina. Para ver a conversa inteira, use a [central](https://github.com/GabrielCoruja/GabrielCoruja.github.io/tree/main/garagem-central), que sobe os quatro sistemas juntos.
 
 <details>
   <summary>Sem Docker, com banco na memória</summary>
