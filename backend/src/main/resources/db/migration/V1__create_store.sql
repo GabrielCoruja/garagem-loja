@@ -12,6 +12,7 @@ create table products (
 create table customer_orders (
   id               uuid primary key,
   status           varchar(20)  not null,
+  cancel_reason    varchar(20),
   created_at       timestamp(6) with time zone not null,
   updated_at       timestamp(6) with time zone not null,
   idempotency_key  varchar(100) unique,

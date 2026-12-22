@@ -2,6 +2,7 @@ package com.gabriel.store.service;
 
 import com.gabriel.store.controller.dto.OrderRequestDto;
 import com.gabriel.store.controller.dto.OrderRequestDto.ItemDto;
+import com.gabriel.store.entity.CancelReason;
 import com.gabriel.store.entity.CustomerOrder;
 import com.gabriel.store.entity.MissingLine;
 import com.gabriel.store.entity.OrderLine;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -136,7 +138,7 @@ public class OrderService {
     if (!order.isPending() && order.getStatus() != OrderStatus.CONFIRMED) {
       throw new ConflictException("Este pedido já foi encerrado");
     }
-    cancel(order, "customer");
+    close(order, CancelReason.CUSTOMER);
     return order;
   }
 
@@ -153,7 +155,7 @@ public class OrderService {
         order.moveTo(OrderStatus.CONFIRMED);
         screens.changed();
       } else if (order.getStatus() == OrderStatus.CANCELLED) {
-        outbox.publish("order.cancelled", new OrderCancelled(id.toString(), "customer"));
+        announceCancellation(order);
       }
     });
   }
@@ -183,15 +185,26 @@ public class OrderService {
    */
   @Transactional
   public int cancelExpired(Instant now) {
-    List<CustomerOrder> expired = orders.findTop50ByStatusAndCreatedAtBeforeOrderByCreatedAt(
-        OrderStatus.PENDING, now.minus(stockDeadline));
-    expired.forEach(order -> cancel(order, "timeout"));
-    return expired.size();
+    int cancelled = 0;
+    for (UUID id : orders.findWaitingSince(now.minus(stockDeadline), Limit.of(50))) {
+      Optional<CustomerOrder> waiting = orders.findWithLockById(id)
+          .filter(CustomerOrder::isPending);
+      if (waiting.isPresent()) {
+        close(waiting.get(), CancelReason.TIMEOUT);
+        cancelled++;
+      }
+    }
+    return cancelled;
   }
 
-  private void cancel(CustomerOrder order, String reason) {
-    order.moveTo(OrderStatus.CANCELLED);
-    outbox.publish("order.cancelled", new OrderCancelled(order.getId().toString(), reason));
+  private void close(CustomerOrder order, CancelReason reason) {
+    order.cancel(reason);
+    announceCancellation(order);
+  }
+
+  private void announceCancellation(CustomerOrder order) {
+    outbox.publish("order.cancelled",
+        new OrderCancelled(order.getId().toString(), order.getCancelReason().asText()));
   }
 
   private OrderLine toLine(ItemDto item) {

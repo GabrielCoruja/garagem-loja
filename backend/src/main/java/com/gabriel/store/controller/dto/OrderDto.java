@@ -1,5 +1,6 @@
 package com.gabriel.store.controller.dto;
 
+import com.gabriel.store.entity.CancelReason;
 import com.gabriel.store.entity.Customer;
 import com.gabriel.store.entity.CustomerOrder;
 import com.gabriel.store.entity.MissingLine;
@@ -15,6 +16,7 @@ import java.util.UUID;
  * @param id            número completo, que funciona como senha para acompanhar
  * @param code          código curto
  * @param status        etapa
+ * @param cancelReason  "customer" ou "timeout", quando foi cancelado
  * @param createdAt     quando foi feito
  * @param updatedAt     última mudança
  * @param couponCode    cupom usado
@@ -26,10 +28,10 @@ import java.util.UUID;
  * @param shippingCents frete
  * @param totalCents    total
  */
-public record OrderDto(UUID id, String code, OrderStatus status, Instant createdAt,
-    Instant updatedAt, String couponCode, Customer customer, List<OrderLine> items,
-    List<MissingLine> missing, int subtotalCents, int discountCents, int shippingCents,
-    int totalCents) {
+public record OrderDto(UUID id, String code, OrderStatus status, String cancelReason,
+    Instant createdAt, Instant updatedAt, String couponCode, Customer customer,
+    List<OrderLine> items, List<MissingLine> missing, int subtotalCents, int discountCents,
+    int shippingCents, int totalCents) {
 
   /**
    * Converte o pedido.
@@ -38,9 +40,11 @@ public record OrderDto(UUID id, String code, OrderStatus status, Instant created
    * @return a resposta
    */
   public static OrderDto fromEntity(CustomerOrder order) {
-    return new OrderDto(order.getId(), order.getCode(), order.getStatus(), order.getCreatedAt(),
-        order.getUpdatedAt(), order.getCouponCode(), order.getCustomer(),
-        List.copyOf(order.getItems()), List.copyOf(order.getMissing()),
+    CancelReason reason = order.getCancelReason();
+    return new OrderDto(order.getId(), order.getCode(), order.getStatus(),
+        reason == null ? null : reason.asText(), order.getCreatedAt(), order.getUpdatedAt(),
+        order.getCouponCode(), order.getCustomer(), List.copyOf(order.getItems()),
+        List.copyOf(order.getMissing()),
         order.getSubtotalCents(), order.getDiscountCents(), order.getShippingCents(),
         order.getTotalCents());
   }

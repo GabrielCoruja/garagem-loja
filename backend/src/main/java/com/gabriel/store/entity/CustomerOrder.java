@@ -36,6 +36,10 @@ public class CustomerOrder implements Persistable<UUID> {
   @Column(nullable = false, length = 20)
   private OrderStatus status = OrderStatus.PENDING;
 
+  @Enumerated(EnumType.STRING)
+  @Column(length = 20)
+  private CancelReason cancelReason;
+
   @Column(nullable = false)
   private Instant createdAt = Instant.now();
 
@@ -126,6 +130,16 @@ public class CustomerOrder implements Persistable<UUID> {
   }
 
   /**
+   * Cancela o pedido.
+   *
+   * @param reason quem ou o que cancelou
+   */
+  public void cancel(CancelReason reason) {
+    cancelReason = reason;
+    moveTo(OrderStatus.CANCELLED);
+  }
+
+  /**
    * Fecha o pedido por falta de peça.
    *
    * @param lines o que faltou
@@ -172,6 +186,10 @@ public class CustomerOrder implements Persistable<UUID> {
 
   public OrderStatus getStatus() {
     return status;
+  }
+
+  public CancelReason getCancelReason() {
+    return cancelReason;
   }
 
   public Instant getCreatedAt() {

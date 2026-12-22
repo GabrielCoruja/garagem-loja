@@ -1,14 +1,15 @@
 package com.gabriel.store.repository;
 
 import com.gabriel.store.entity.CustomerOrder;
-import com.gabriel.store.entity.OrderStatus;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 /**
  * Acesso aos pedidos.
@@ -34,12 +35,15 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, UUID> {
   Optional<CustomerOrder> findByIdempotencyKey(String key);
 
   /**
-   * Pedidos que passaram do prazo.
+   * Pedidos que ainda esperam a Oficina e foram feitos antes de um momento. Traz só os números:
+   * cada pedido é lido de novo, com a linha presa, na hora de mudar.
    *
-   * @param status estado procurado
-   * @param limit  criados antes deste momento
-   * @return os pedidos, do mais antigo ao mais novo
+   * @param moment feitos antes deste momento
+   * @param max    quantos trazer
+   * @return os números, do mais antigo ao mais novo
    */
-  List<CustomerOrder> findTop50ByStatusAndCreatedAtBeforeOrderByCreatedAt(OrderStatus status,
-      Instant limit);
+  @Query("select o.id from CustomerOrder o"
+      + " where o.status = com.gabriel.store.entity.OrderStatus.PENDING and o.createdAt < :moment"
+      + " order by o.createdAt")
+  List<UUID> findWaitingSince(Instant moment, Limit max);
 }

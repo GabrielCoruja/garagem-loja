@@ -171,7 +171,8 @@ class StoreFlowTest {
     String id = placed("KEY-OWL", 1);
     deliver("stock.reserved", Map.of("orderId", id));
     mvc.perform(post("/orders/" + id + "/cancel"))
-        .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"))
+        .andExpect(jsonPath("$.cancelReason").value("customer"));
     mvc.perform(post("/orders/" + id + "/cancel"))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.message").value("Este pedido já foi encerrado"));
@@ -200,6 +201,11 @@ class StoreFlowTest {
     assertThat(service.cancelExpired(Instant.now().plus(Duration.ofMinutes(9)))).isZero();
     assertThat(service.cancelExpired(Instant.now().plus(Duration.ofMinutes(11)))).isEqualTo(1);
     assertThat(statusOf(id)).isEqualTo("CANCELLED");
+    assertThat(published().getLast().path("data").path("reason").asString()).isEqualTo("timeout");
+
+    // A resposta atrasada repete o motivo verdadeiro
+    deliver("stock.reserved", Map.of("orderId", id));
+    assertThat(published()).hasSize(3);
     assertThat(published().getLast().path("data").path("reason").asString()).isEqualTo("timeout");
   }
 
