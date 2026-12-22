@@ -10,7 +10,7 @@
 
 Peças e acessórios para elétricos clássicos. O carro da vitrine começa vazio, e cada peça que entra no carrinho voa da prateleira para o lugar dela.
 
-A Loja é um dos quatro sistemas da [Garagem Coruja](https://github.com/GabrielCoruja/GabrielCoruja.github.io/tree/main/garagem-central). Cada um tem o próprio servidor e o próprio banco, e eles só conversam por mensagens no RabbitMQ.
+A Loja é um dos quatro sistemas da [Garagem Coruja](https://github.com/GabrielCoruja/garagem-central). Cada um tem o próprio servidor e o próprio banco, e eles só conversam por mensagens no RabbitMQ.
 
 **Abra a demonstração: https://gabrielcoruja.github.io/garagem-loja/**
 
@@ -61,7 +61,7 @@ docker compose up --build
 | http://localhost:3003/swagger-ui/index.html | Documentação da API |
 | http://localhost:15672 | Painel do RabbitMQ (guest, guest) |
 
-Só com a Loja no ar, os pedidos ficam esperando a Oficina. Para ver a conversa inteira, use a [central](https://github.com/GabrielCoruja/GabrielCoruja.github.io/tree/main/garagem-central), que sobe os quatro sistemas juntos.
+Só com a Loja no ar, os pedidos ficam esperando a Oficina. Para ver a conversa inteira, use a [central](https://github.com/GabrielCoruja/garagem-central), que sobe os quatro sistemas juntos.
 
 <details>
   <summary>Sem Docker, com banco na memória</summary>
