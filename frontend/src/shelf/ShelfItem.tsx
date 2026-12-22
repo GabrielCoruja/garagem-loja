@@ -24,7 +24,7 @@ export function ShelfItem({ product, quantity, onChange, onLook }: Props) {
           ? <button type="button" className="add" disabled={available === 0} onClick={() => onChange(1)} aria-label={`Pôr no carrinho: ${name}`}>+</button>
           : <QuantityStepper name={name} quantity={quantity} max={available} onChange={onChange} />}
       </div>
-      <h3 id={`item-${sku}`}>{name}</h3>
+      <h2 id={`item-${sku}`}>{name}</h2>
       <p className="item__text">{product.description}</p>
       <p className="item__facts">
         <span data-level={available === 0 ? 'none' : available <= 2 ? 'low' : 'fine'}>{stockText(available)}</span>

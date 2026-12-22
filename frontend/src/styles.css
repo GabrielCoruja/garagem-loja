@@ -83,7 +83,7 @@
   .item__tag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; min-height: 64px; padding: 8px 8px 8px 12px; background: linear-gradient(#141b38, var(--vidro) 22%); color-scheme: dark; color: #eef1fa; box-shadow: inset -1px 0 0 rgb(160 185 255 / .22), 0 10px 16px -10px rgb(10 15 40 / .5); }
   .item .led { font-size: 30px; }
   .item .price__cents { font-size: 20px; }
-  .item h3 { margin: 14px 18px 4px 12px; font-size: 1.0938rem; line-height: 1.2; }
+  .item h2 { margin: 14px 18px 4px 12px; font-size: 1.0938rem; line-height: 1.2; }
   .item__text { margin: 0 18px 10px 12px; font-size: .9375rem; line-height: 1.42; color: var(--tinta-2); }
   .item__facts { display: flex; justify-content: space-between; gap: 10px; margin: auto 18px 0 12px; font-size: .9063rem; font-weight: 600; }
   .item__facts [data-level="low"] { color: #8a4a00; }
@@ -210,7 +210,7 @@
     .item__stand { height: 138px; }
     .item__stand img { width: 124px; height: 124px; }
     .item__tag { padding: 8px 10px 8px 12px; }
-    .item h3 { font-size: 1rem; margin-inline: 12px 10px; }
+    .item h2 { font-size: 1rem; margin-inline: 12px 10px; }
     .item__text { font-size: .875rem; margin-inline: 12px 10px; }
     .item__facts { margin-inline: 12px 10px; flex-wrap: wrap; gap: 0 10px; }
     .shop__below, .delivery { grid-template-columns: 1fr; }
