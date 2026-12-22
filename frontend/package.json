@@ -1,8 +1,8 @@
 {
-  "name": "shopping-cart",
+  "name": "garagem-loja-frontend",
   "private": true,
-  "version": "2.0.0",
-  "description": "Loja virtual com catálogo, filtros, carrinho e checkout feita com React, TypeScript e Redux Toolkit",
+  "version": "3.0.0",
+  "description": "Peças para clássicos elétricos: o carro da vitrine vai ficando pronto com o que entra no carrinho",
   "type": "module",
   "author": "Gabriel Dalseco",
   "license": "MIT",

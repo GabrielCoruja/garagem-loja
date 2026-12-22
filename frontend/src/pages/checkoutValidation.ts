@@ -18,3 +18,8 @@ export function validateCustomer(customer: Customer): CheckoutErrors {
   if (customer.city.trim().length < 2) errors.city = 'Informe a cidade';
   return errors;
 }
+
+/** Cliente inventado, para experimentar a compra sem digitar dados de verdade. */
+export const SAMPLE_CUSTOMER: Customer = {
+  name: 'Maria Teste', email: 'maria@exemplo.com', cep: '30130-000', address: 'Rua Exemplo, 100', city: 'Belo Horizonte', payment: 'pix',
+};

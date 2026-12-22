@@ -1,21 +1,19 @@
 import { Provider } from 'react-redux';
-import { createHashRouter, RouterProvider } from 'react-router';
-import { Layout } from './components/Layout';
+import { createHashRouter, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
 import { CatalogPage } from './pages/CatalogPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrderPage } from './pages/OrderPage';
 import type { AppStore } from './store';
 
-// HashRouter: o GitHub Pages só serve arquivos estáticos, então rotas como
-// /checkout não existem no servidor. Com hash (#/checkout) o recarregamento funciona.
+// O GitHub Pages só serve arquivos: /entrega não existe no servidor. Com hash (#/entrega), recarregar funciona.
 const router = createHashRouter([
   {
     path: '/',
-    element: <Layout />,
+    element: <><Outlet /><ScrollRestoration /></>,
     children: [
       { index: true, element: <CatalogPage /> },
-      { path: 'checkout', element: <CheckoutPage /> },
+      { path: 'entrega', element: <CheckoutPage /> },
       { path: 'pedido/:orderId', element: <OrderPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
@@ -23,9 +21,5 @@ const router = createHashRouter([
 ]);
 
 export function App({ store }: { store: AppStore }) {
-  return (
-    <Provider store={store}>
-      <RouterProvider router={router} />
-    </Provider>
-  );
+  return <Provider store={store}><RouterProvider router={router} /></Provider>;
 }

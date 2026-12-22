@@ -1,57 +1,50 @@
 import { createSelector } from '@reduxjs/toolkit';
-import { findProduct, PRODUCTS } from '../data/products';
-import { calculateTotals, findCoupon, isCouponEligible } from '../utils/pricing';
+import { storeApi } from '../api/storeApi';
+import { calculateTotals, findCoupon, isCouponEligible } from '../lib/pricing';
+import type { Product } from '../types';
 import type { RootState } from './index';
 
+const NOTHING: Product[] = [];
+const selectProductsRequest = storeApi.endpoints.getProducts.select();
+
+export const selectProducts = (state: RootState) => selectProductsRequest(state).data ?? NOTHING;
 export const selectCartItems = (state: RootState) => state.cart.items;
 export const selectCouponCode = (state: RootState) => state.cart.couponCode;
 export const selectFilters = (state: RootState) => state.filters;
 
-/** Itens do carrinho já com os dados do produto (descarta ids que não existem mais). */
-export const selectDetailedCart = createSelector([selectCartItems], (items) =>
+/** Quantidade de cada peça no carrinho. */
+export const selectQuantities = createSelector([selectCartItems], (items) =>
+  Object.fromEntries(items.map(({ sku, quantity }) => [sku, quantity])) as Record<string, number>);
+
+/** Itens do carrinho com os dados da peça. Quem saiu do catálogo fica de fora. */
+export const selectCartLines = createSelector([selectCartItems, selectProducts], (items, products) =>
   items.flatMap((item) => {
-    const product = findProduct(item.productId);
-    return product ? [{ ...item, product, lineTotal: product.priceInCents * item.quantity }] : [];
-  }),
-);
+    const product = products.find(({ sku }) => sku === item.sku);
+    return product ? [{ product, quantity: item.quantity, lineTotal: product.priceCents * item.quantity }] : [];
+  }));
 
-export const selectCartCount = createSelector([selectCartItems], (items) =>
-  items.reduce((sum, item) => sum + item.quantity, 0),
-);
+export const selectCartCount = createSelector([selectCartLines], (lines) => lines.reduce((sum, { quantity }) => sum + quantity, 0));
 
-export const selectQuantityInCart = (state: RootState, productId: number) =>
-  state.cart.items.find((item) => item.productId === productId)?.quantity ?? 0;
+export const selectCoupon = createSelector([selectCouponCode], (code) => (code ? findCoupon(code) : undefined));
 
-export const selectCoupon = createSelector([selectCouponCode], (code) =>
-  code ? findCoupon(code) : undefined,
-);
+/** Prévia da conta. O valor que vale é o que a API calcula ao receber o pedido. */
+export const selectTotals = createSelector([selectCartLines, selectCoupon], (lines, coupon) =>
+  calculateTotals(lines.reduce((sum, { lineTotal }) => sum + lineTotal, 0), coupon));
 
-export const selectTotals = createSelector([selectDetailedCart, selectCoupon], (lines, coupon) =>
-  calculateTotals(
-    lines.reduce((sum, line) => sum + line.lineTotal, 0),
-    coupon,
-  ),
-);
-
-/** Cupom aplicado, mas o carrinho ainda não atingiu o valor mínimo dele. */
+/** O cupom existe, mas o carrinho ainda não chegou ao valor mínimo dele. */
 export const selectCouponPending = createSelector([selectCoupon, selectTotals], (coupon, totals) =>
-  Boolean(coupon && !isCouponEligible(coupon, totals.subtotal)),
-);
+  Boolean(coupon && !isCouponEligible(coupon, totals.subtotal)));
 
-export const selectVisibleProducts = createSelector([selectFilters], ({ search, category, sort }) => {
-  const term = search.trim().toLocaleLowerCase('pt-BR');
-  const filtered = PRODUCTS.filter(
-    (product) =>
-      (category === 'all' || product.category === category) &&
-      (!term ||
-        product.name.toLocaleLowerCase('pt-BR').includes(term) ||
-        product.description.toLocaleLowerCase('pt-BR').includes(term)),
-  );
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 
-  const sorted = [...filtered];
-  if (sort === 'price-asc') sorted.sort((a, b) => a.priceInCents - b.priceInCents);
-  if (sort === 'price-desc') sorted.sort((a, b) => b.priceInCents - a.priceInCents);
-  if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-  if (sort === 'rating') sorted.sort((a, b) => b.rating - a.rating);
-  return sorted;
+export const selectVisibleProducts = createSelector([selectProducts, selectFilters], (products, { search, category, sort }) => {
+  const term = plain(search.trim());
+  const found = products.filter((product) =>
+    (category === 'all' || product.category === category)
+    && (!term || plain(`${product.name} ${product.description}`).includes(term)));
+  if (sort === 'price-asc') found.sort((a, b) => a.priceCents - b.priceCents);
+  if (sort === 'price-desc') found.sort((a, b) => b.priceCents - a.priceCents);
+  if (sort === 'name') found.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  if (sort === 'rating') found.sort((a, b) => b.rating - a.rating);
+  return found;
 });

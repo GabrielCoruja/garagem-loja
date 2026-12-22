@@ -1,60 +1,40 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { findProduct } from '../data/products';
-import { findCoupon } from '../utils/pricing';
+import { findCoupon } from '../lib/pricing';
 import type { CartItem } from '../types';
-import { placeOrder } from './ordersSlice';
 
 export interface CartState {
   items: CartItem[];
   couponCode: string | null;
 }
 
+export const MAX_PER_ITEM = 99;
 export const initialCartState: CartState = { items: [], couponCode: null };
-
-const stockOf = (productId: number) => findProduct(productId)?.stock ?? 0;
 
 const cartSlice = createSlice({
   name: 'cart',
   initialState: initialCartState,
   reducers: {
-    addItem(state, action: PayloadAction<number>) {
-      const productId = action.payload;
-      const item = state.items.find((i) => i.productId === productId);
-      if (item) {
-        item.quantity = Math.min(item.quantity + 1, stockOf(productId));
-      } else if (stockOf(productId) > 0) {
-        state.items.push({ productId, quantity: 1 });
-      }
+    /** Zero tira a peça do carrinho. Quem chama respeita o estoque: aqui vale só o limite do pedido. */
+    setQuantity(state, { payload }: PayloadAction<CartItem>) {
+      const quantity = Math.min(Math.max(Math.trunc(payload.quantity), 0), MAX_PER_ITEM);
+      const item = state.items.find(({ sku }) => sku === payload.sku);
+      if (quantity === 0) state.items = state.items.filter(({ sku }) => sku !== payload.sku);
+      else if (item) item.quantity = quantity;
+      else state.items.push({ sku: payload.sku, quantity });
     },
-    decrementItem(state, action: PayloadAction<number>) {
-      const item = state.items.find((i) => i.productId === action.payload);
-      if (!item) return;
-      item.quantity -= 1;
-      if (item.quantity <= 0) {
-        state.items = state.items.filter((i) => i.productId !== action.payload);
-      }
+    fillCart(state, { payload }: PayloadAction<CartItem[]>) {
+      state.items = payload.filter(({ quantity }) => quantity > 0);
     },
-    removeItem(state, action: PayloadAction<number>) {
-      state.items = state.items.filter((i) => i.productId !== action.payload);
-    },
-    clearCart(state) {
-      state.items = [];
-      state.couponCode = null;
-    },
-    /** Só guarda cupons que existem; a validação de valor mínimo fica nos selectors. */
-    applyCoupon(state, action: PayloadAction<string>) {
-      const coupon = findCoupon(action.payload);
-      if (coupon) state.couponCode = coupon.code;
+    clearCart: () => initialCartState,
+    /** Só guarda cupom que existe. O valor mínimo é conferido na conta. */
+    applyCoupon(state, { payload }: PayloadAction<string>) {
+      state.couponCode = findCoupon(payload)?.code ?? state.couponCode;
     },
     removeCoupon(state) {
       state.couponCode = null;
     },
   },
-  extraReducers: (builder) => {
-    builder.addCase(placeOrder, () => initialCartState);
-  },
 });
 
-export const { addItem, decrementItem, removeItem, clearCart, applyCoupon, removeCoupon } =
-  cartSlice.actions;
+export const { setQuantity, fillCart, clearCart, applyCoupon, removeCoupon } = cartSlice.actions;
 export default cartSlice.reducer;

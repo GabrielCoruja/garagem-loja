@@ -1,0 +1,47 @@
+# Sobe só a Loja, com o banco e o RabbitMQ dela.
+# Para os quatro sistemas juntos, use o repositório garagem-central.
+services:
+  frontend:
+    build: frontend
+    ports: ["8083:80"]
+    environment:
+      GARAGEM_CONFIG: '{"api":"http://localhost:3003","central":"https://gabrielcoruja.github.io/garagem-central/"}'
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    build: backend
+    ports: ["3003:3003"]
+    environment:
+      SPRING_PROFILE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/store
+      SPRING_DATASOURCE_PASSWORD: password
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: store
+      POSTGRES_PASSWORD: password
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d store"]
+      interval: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  db:

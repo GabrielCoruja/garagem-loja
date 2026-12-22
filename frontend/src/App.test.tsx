@@ -1,84 +1,124 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
+import * as garage from './api/garage';
+import { storeApi } from './api/storeApi';
 import { App } from './App';
+import { FULL_KIT } from './car/kit';
 import { makeStore } from './store';
+import { fillCart } from './store/cartSlice';
+import { fakeApi } from './test/fakeApi';
+import type { Order } from './types';
 
-const renderApp = () => {
+vi.mock('./api/garage', { spy: true });
+
+async function open() {
+  const api = fakeApi();
+  vi.mocked(garage.call).mockImplementation(async (request) => api.answer(request));
+  const store = makeStore();
   const user = userEvent.setup();
-  render(<App store={makeStore()} />);
-  return { user };
-};
+  const { container } = render(<App store={store} />);
+  await screen.findByRole('heading', { name: 'Chaveiro da coruja' });
+  /** A Oficina respondeu, e o servidor avisou a tela. */
+  const reply = (change: Partial<Order>) => act(async () => {
+    Object.assign(api.orders.at(-1)!, change);
+    store.dispatch(storeApi.util.invalidateTags(['Order']));
+  });
+  return { api, store, user, container, reply };
+}
 
-const addProduct = (user: ReturnType<typeof userEvent.setup>, name: string) =>
-  user.click(screen.getByRole('button', { name: `Adicionar ${name}` }));
+const add = (name: string) => screen.getByRole('button', { name: `Pôr no carrinho: ${name}` });
+const inTheCar = (container: HTMLElement, sku: string) => container.querySelectorAll(`[data-slot^="${sku}:"][data-on]`).length;
 
-describe('Loja Coruja', () => {
-  it('mostra o catálogo e atualiza o contador do carrinho', async () => {
-    const { user } = renderApp();
-    expect(screen.getByText('12 produtos encontrados')).toBeInTheDocument();
+describe('Loja', () => {
+  it('a peça posta no carrinho entra no carro, e o estoque limita', async () => {
+    const { user, container } = await open();
+    expect(screen.getByRole('heading', { name: 'O carro está nos cavaletes' })).toBeInTheDocument();
+    expect(inTheCar(container, 'MOT-120')).toBe(0);
 
-    await addProduct(user, 'Fone de ouvido');
-    await user.click(screen.getByRole('button', { name: 'Aumentar Fone de ouvido' }));
-
-    expect(screen.getByTestId('cart-count')).toHaveTextContent('2');
+    await user.click(add('Motor elétrico 120 cv'));
+    expect(inTheCar(container, 'MOT-120')).toBe(1);
+    expect(screen.getAllByRole('button', { name: 'Pôr mais um: Motor elétrico 120 cv' })[0]).toBeDisabled();
+    expect(add('Disco de freio ventilado')).toBeDisabled();
+    expect(within(screen.getByTestId('total')).getByText('R$ 12.900,00')).toBeInTheDocument();
   });
 
-  it('filtra por categoria, busca e limpa os filtros', async () => {
-    const { user } = renderApp();
-    await user.click(screen.getByRole('button', { name: 'Bebidas' }));
-    expect(screen.getByText('2 produtos encontrados')).toBeInTheDocument();
+  it('monta tudo de uma vez até onde o estoque deixa, e a carroceria só desce com o carro completo', async () => {
+    const { user, store, container } = await open();
+    await user.click(screen.getByRole('button', { name: 'Montar o carro inteiro' }));
+    expect(inTheCar(container, 'BAT-MOD')).toBe(4);
+    expect(inTheCar(container, 'BRK-DSC')).toBe(0);
+    expect(container.querySelector('.build')).not.toHaveAttribute('data-closed');
 
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar produtos' }), 'xyz');
-    expect(screen.getByText('Nenhum produto encontrado com esses filtros.')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
-    expect(screen.getByText('12 produtos encontrados')).toBeInTheDocument();
+    act(() => { store.dispatch(fillCart(Object.entries(FULL_KIT).map(([sku, quantity]) => ({ sku, quantity })))); });
+    expect(container.querySelector('.build')).toHaveAttribute('data-closed');
+    await user.click(screen.getByRole('button', { name: 'Desmontar tudo' }));
+    expect(inTheCar(container, 'BAT-MOD')).toBe(0);
   });
 
-  it('aplica cupom no carrinho e mostra o total com desconto', async () => {
-    const { user } = renderApp();
-    await addProduct(user, 'Fone de ouvido');
-    await addProduct(user, 'Vinho do Porto');
-    await user.click(screen.getByRole('button', { name: /Abrir carrinho/ }));
-
-    const drawer = screen.getByRole('dialog', { name: 'Seu carrinho' });
-    expect(within(drawer).getByText('🎉 Você ganhou frete grátis!')).toBeInTheDocument();
-
-    await user.type(within(drawer).getByRole('textbox', { name: 'Cupom de desconto' }), 'invalido');
-    await user.click(within(drawer).getByRole('button', { name: 'Aplicar' }));
-    expect(within(drawer).getByRole('alert')).toHaveTextContent('Cupom inválido');
-
-    await user.clear(within(drawer).getByRole('textbox', { name: 'Cupom de desconto' }));
-    await user.type(within(drawer).getByRole('textbox', { name: 'Cupom de desconto' }), 'coruja10');
-    await user.click(within(drawer).getByRole('button', { name: 'Aplicar' }));
-    expect(within(drawer).getByTestId('cart-total')).toHaveTextContent('R$ 330,20');
-
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  it('filtra, busca e mostra tudo de novo', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('radio', { name: 'Freios' }));
+    expect(screen.getAllByRole('listitem').filter((item) => item.dataset.product)).toHaveLength(2);
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar peças' }), 'xyz');
+    expect(screen.getByText('Nenhuma peça com esse nome neste grupo.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mostrar tudo' }));
+    expect(screen.getByRole('heading', { name: 'Chaveiro da coruja' })).toBeInTheDocument();
   });
 
-  it('valida o checkout e confirma o pedido', async () => {
-    const { user } = renderApp();
-    await addProduct(user, 'Café especial');
-    await user.click(screen.getByRole('button', { name: /Abrir carrinho/ }));
-    await user.click(screen.getByRole('button', { name: 'Finalizar compra' }));
+  it('confere a entrega, manda o pedido e acompanha a resposta da Oficina', async () => {
+    const { api, user, reply } = await open();
+    await user.click(add('Jogo de pastilhas'));
+    await user.click(screen.getByRole('link', { name: 'Fechar pedido' }));
 
-    const confirm = screen.getByRole('button', { name: /Confirmar pedido/ });
+    const confirm = screen.getByRole('button', { name: 'Confirmar pedido de R$ 219,90' });
     await user.click(confirm);
     expect(screen.getByText('Informe seu nome completo')).toBeInTheDocument();
     expect(screen.getByLabelText('Nome completo')).toHaveFocus();
+    expect(api.orders).toHaveLength(0);
 
-    await user.type(screen.getByLabelText('Nome completo'), 'Maria Teste');
-    await user.type(screen.getByLabelText('E-mail'), 'maria@exemplo.com');
     await user.type(screen.getByLabelText('CEP'), '30130000');
     expect(screen.getByLabelText('CEP')).toHaveValue('30130-000');
-    await user.type(screen.getByLabelText('Cidade'), 'Belo Horizonte');
-    await user.type(screen.getByLabelText('Endereço (rua e número)'), 'Rua Exemplo, 100');
-    await user.click(screen.getByLabelText('Boleto'));
+    await user.click(screen.getByRole('button', { name: 'Preencher com um exemplo' }));
+    await user.click(screen.getByRole('radio', { name: 'Boleto' }));
     await user.click(confirm);
 
-    expect(screen.getByRole('heading', { name: 'Pedido confirmado!' })).toBeInTheDocument();
-    expect(screen.getByText(/Obrigado, Maria!/)).toBeInTheDocument();
-    expect(screen.getByTestId('cart-count')).toHaveTextContent('0');
+    expect(await screen.findByRole('heading', { name: 'Esperando a Oficina' })).toBeInTheDocument();
+    expect(api.orders[0].customer.payment).toBe('boleto');
+    await reply({ status: 'CONFIRMED' });
+    expect(await screen.findByRole('heading', { name: 'Peças separadas' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar o pedido' }));
+    expect(await screen.findByRole('heading', { name: 'Pedido cancelado' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar o pedido' })).not.toBeInTheDocument();
+  });
+
+  it('tentar de novo depois de uma queda usa a mesma chave', async () => {
+    const { api, user } = await open();
+    await user.click(add('Chaveiro da coruja'));
+    await user.click(screen.getByRole('link', { name: 'Fechar pedido' }));
+    await user.click(screen.getByRole('button', { name: 'Preencher com um exemplo' }));
+
+    const keys: Array<string | undefined> = [];
+    vi.mocked(garage.call).mockImplementationOnce(async ({ idempotencyKey }) => { keys.push(idempotencyKey); throw new Error('sem rede'); });
+    await user.click(screen.getByRole('button', { name: /Confirmar pedido/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('A Loja não respondeu');
+
+    await user.click(screen.getByRole('button', { name: /Confirmar pedido/ }));
+    await screen.findByRole('heading', { name: 'Esperando a Oficina' });
+    expect(keys[0]).toBeTruthy();
+    expect(api.keys).toEqual(keys);
+  });
+
+  it('pedido recusado diz o que faltou e leva de volta com o que tem', async () => {
+    const { user, store, reply } = await open();
+    await user.click(screen.getByRole('button', { name: 'Pedir 9 motores' }));
+    await screen.findByRole('heading', { name: 'Esperando a Oficina' });
+    await reply({ status: 'REJECTED', missing: [{ sku: 'MOT-120', name: 'Motor elétrico 120 cv', requested: 9, available: 1 }] });
+    expect(await screen.findByText(/você pediu 9 e só tem 1/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Levar o que tem' }));
+    await waitFor(() => expect(store.getState().cart.items).toEqual([{ sku: 'MOT-120', quantity: 1 }]));
+    expect(await screen.findByRole('link', { name: /GC-00001/ })).toHaveTextContent('Faltou peça');
   });
 });

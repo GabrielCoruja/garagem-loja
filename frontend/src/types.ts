@@ -1,20 +1,19 @@
-export type Category = 'eletronicos' | 'casa' | 'bebidas' | 'acessorios' | 'esportes';
+export type Category = 'eletrica' | 'freios' | 'revisao' | 'rodagem' | 'acessorios';
 
 export interface Product {
-  id: number;
+  sku: string;
   name: string;
   description: string;
-  /** Preço em centavos, para evitar erros de arredondamento com float. */
-  priceInCents: number;
+  /** Preço em centavos, para não errar conta com vírgula. */
+  priceCents: number;
   category: Category;
-  emoji: string;
-  /** Quantidade máxima que pode ir para o carrinho. */
-  stock: number;
   rating: number;
+  /** Última quantidade que a Oficina contou. Quem decide se tem é ela, na hora do pedido. */
+  available: number;
 }
 
 export interface CartItem {
-  productId: number;
+  sku: string;
   quantity: number;
 }
 
@@ -29,18 +28,27 @@ export interface Customer {
   payment: PaymentMethod;
 }
 
-export interface OrderTotals {
-  subtotal: number;
-  discount: number;
-  shipping: number;
-  total: number;
-}
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED';
 
 export interface Order {
   id: string;
+  code: string;
+  status: OrderStatus;
+  cancelReason: 'customer' | 'timeout' | null;
   createdAt: string;
-  customer: Customer;
-  items: Array<CartItem & { name: string; priceInCents: number; emoji: string }>;
+  updatedAt: string;
   couponCode: string | null;
-  totals: OrderTotals;
+  customer: Customer;
+  items: Array<CartItem & { name: string; unitPriceCents: number }>;
+  missing: Array<{ sku: string; name: string; requested: number; available: number }>;
+  subtotalCents: number;
+  discountCents: number;
+  shippingCents: number;
+  totalCents: number;
+}
+
+export interface OrderRequest {
+  items: CartItem[];
+  couponCode: string | null;
+  customer: Customer;
 }

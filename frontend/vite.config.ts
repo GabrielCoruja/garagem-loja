@@ -2,9 +2,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// O site é publicado em https://gabrielcoruja.github.io/shopping_cart/
+// Caminhos relativos: o mesmo pacote funciona no GitHub Pages, no Docker e em qualquer pasta.
 export default defineConfig({
-  base: '/shopping_cart/',
+  base: './',
   plugins: [react()],
   test: {
     environment: 'jsdom',

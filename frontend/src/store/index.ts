@@ -1,60 +1,63 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { useDispatch, useSelector } from 'react-redux';
-import cart, { initialCartState, type CartState } from './cartSlice';
+import { storeApi } from '../api/storeApi';
+import { findCoupon } from '../lib/pricing';
+import type { CartItem } from '../types';
+import cart, { initialCartState, MAX_PER_ITEM, type CartState } from './cartSlice';
 import filters from './filtersSlice';
 import orders from './ordersSlice';
-import ui from './uiSlice';
-import { findProduct } from '../data/products';
 
-const rootReducer = combineReducers({ cart, filters, orders, ui });
+const rootReducer = combineReducers({ cart, filters, orders, [storeApi.reducerPath]: storeApi.reducer });
 export type RootState = ReturnType<typeof rootReducer>;
 
-const STORAGE_KEY = 'loja-coruja:cart';
+const CART_KEY = 'garagem-loja:carrinho';
+const ORDERS_KEY = 'garagem-loja:pedidos';
 
-/** Lê o carrinho salvo e descarta qualquer dado inválido ou produto que não existe mais. */
-export const loadCart = (): CartState => {
+const read = (key: string): unknown => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return initialCartState;
-    const parsed = JSON.parse(raw) as Partial<CartState>;
-    const items = Array.isArray(parsed.items)
-      ? parsed.items.filter((item) => {
-          const product = findProduct(Number(item?.productId));
-          return product && Number.isInteger(item.quantity) && item.quantity > 0;
-        }).map((item) => ({
-          productId: item.productId,
-          quantity: Math.min(item.quantity, findProduct(item.productId)!.stock),
-        }))
-      : [];
-    return { items, couponCode: typeof parsed.couponCode === 'string' ? parsed.couponCode : null };
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
   } catch {
-    return initialCartState;
+    return null;
   }
 };
 
-const saveCart = (cart: CartState) => {
+const save = (key: string, value: unknown) => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Sem localStorage (ex.: navegação privada): o carrinho só não é lembrado.
+    // Sem localStorage, como na navegação privada: só não é lembrado.
   }
 };
 
-export const makeStore = (preloadedState?: Partial<RootState>) => {
+const isItem = (item: Partial<CartItem> | null): item is CartItem =>
+  typeof item?.sku === 'string' && Number.isInteger(item.quantity) && item.quantity! > 0 && item.quantity! <= MAX_PER_ITEM;
+
+/** Lê o carrinho salvo e descarta o que não faz sentido. Peça que saiu do catálogo some na seleção. */
+export function loadCart(): CartState {
+  const saved = read(CART_KEY) as Partial<CartState> | null;
+  if (!saved || !Array.isArray(saved.items)) return initialCartState;
+  const coupon = typeof saved.couponCode === 'string' ? findCoupon(saved.couponCode) : undefined;
+  return { items: saved.items.filter(isItem).map(({ sku, quantity }) => ({ sku, quantity })), couponCode: coupon?.code ?? null };
+}
+
+const loadOrders = () => {
+  const saved = read(ORDERS_KEY);
+  return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];
+};
+
+export const makeStore = () => {
   const store = configureStore({
     reducer: rootReducer,
-    preloadedState: preloadedState ?? { cart: loadCart() },
+    middleware: (defaults) => defaults().concat(storeApi.middleware),
+    preloadedState: { cart: loadCart(), orders: loadOrders() },
   });
-
-  let lastCart = store.getState().cart;
+  let last = store.getState();
   store.subscribe(() => {
-    const { cart } = store.getState();
-    if (cart !== lastCart) {
-      lastCart = cart;
-      saveCart(cart);
-    }
+    const now = store.getState();
+    if (now.cart !== last.cart) save(CART_KEY, now.cart);
+    if (now.orders !== last.orders) save(ORDERS_KEY, now.orders);
+    last = now;
   });
-
   return store;
 };
 
