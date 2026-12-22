@@ -16,6 +16,8 @@ A Loja é um dos quatro sistemas da [Garagem Coruja](https://github.com/GabrielC
 
 Ela roda sem instalar nada, com os quatro back-ends simulados no navegador. Nenhum pagamento é feito.
 
+**Quer tentar quebrar?** O [desafio](https://gabrielcoruja.github.io/garagem-loja/?desafio) é este: compre duas vezes o último motor.
+
 ![Loja com a prateleira de peças de um lado e, do outro, o carro da vitrine recebendo as peças do carrinho](docs/tela.webp)
 
 ## O que ela faz

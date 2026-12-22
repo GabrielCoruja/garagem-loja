@@ -45,12 +45,14 @@ const loadOrders = () => {
   return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];
 };
 
-export const makeStore = () => {
+/** persist: lembra o carrinho e os pedidos neste navegador. No desafio do portfólio, começa vazio e não guarda nada. */
+export const makeStore = ({ persist = true } = {}) => {
   const store = configureStore({
     reducer: rootReducer,
     middleware: (defaults) => defaults().concat(storeApi.middleware),
-    preloadedState: { cart: loadCart(), orders: loadOrders() },
+    preloadedState: persist ? { cart: loadCart(), orders: loadOrders() } : {},
   });
+  if (!persist) return store;
   let last = store.getState();
   store.subscribe(() => {
     const now = store.getState();

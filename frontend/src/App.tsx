@@ -1,7 +1,9 @@
 import { Provider } from 'react-redux';
 import { createHashRouter, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
+import { isDare } from './api/garage';
 import { CatalogPage } from './pages/CatalogPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { DarePage } from './pages/DarePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrderPage } from './pages/OrderPage';
 import type { AppStore } from './store';
@@ -12,7 +14,7 @@ const router = createHashRouter([
     path: '/',
     element: <><Outlet /><ScrollRestoration /></>,
     children: [
-      { index: true, element: <CatalogPage /> },
+      { index: true, element: isDare ? <DarePage /> : <CatalogPage /> },
       { path: 'entrega', element: <CheckoutPage /> },
       { path: 'pedido/:orderId', element: <OrderPage /> },
       { path: '*', element: <NotFoundPage /> },

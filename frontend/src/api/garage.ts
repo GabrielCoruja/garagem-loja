@@ -12,6 +12,8 @@ interface DemoEngine {
 const { api, central = 'https://gabrielcoruja.github.io/garagem-central/', links = {} } = window.GARAGEM ?? {};
 
 export const isDemo = !api;
+/** Desafio do portfólio: "?desafio" no endereço, só na demonstração. */
+export const isDare = isDemo && new URLSearchParams(window.location.search).has('desafio');
 export const fromCentral = (path: string) => new URL(path, new URL(central, document.baseURI)).href;
 export const pictureOf = (sku: string) => fromCentral(`pecas/${sku}.svg`);
 export const centralUrl = links.central ?? fromCentral('./');

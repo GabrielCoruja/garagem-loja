@@ -35,6 +35,10 @@ export const selectTotals = createSelector([selectCartLines, selectCoupon], (lin
 export const selectCouponPending = createSelector([selectCoupon, selectTotals], (coupon, totals) =>
   Boolean(coupon && !isCouponEligible(coupon, totals.subtotal)));
 
+/** Entre estes pedidos, o que a Oficina confirmou. */
+export const selectConfirmed = (state: RootState, ids: string[]) =>
+  ids.map((id) => storeApi.endpoints.getOrder.select(id)(state).data).find((order) => order?.status === 'CONFIRMED');
+
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 
 export const selectVisibleProducts = createSelector([selectProducts, selectFilters], (products, { search, category, sort }) => {

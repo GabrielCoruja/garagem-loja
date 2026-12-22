@@ -1,12 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { listen } from './api/garage';
+import { isDare, listen } from './api/garage';
 import { storeApi } from './api/storeApi';
 import { App } from './App';
 import { makeStore } from './store';
 import './styles.css';
 
-const store = makeStore();
+const store = makeStore({ persist: !isDare });
 
 // O servidor só avisa que algo mudou. Várias mudanças seguidas viram uma busca só.
 let timer: ReturnType<typeof setTimeout> | undefined;
