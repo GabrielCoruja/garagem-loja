@@ -1,99 +1,147 @@
-# 🦉 Loja Coruja: carrinho de compras
+# 🛒 Loja da Garagem Coruja
 
-[![CI](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/ci.yml)
-[![Deploy](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/deploy.yml/badge.svg)](https://github.com/GabrielCoruja/shopping_cart/actions/workflows/deploy.yml)
+[![CI](https://github.com/GabrielCoruja/garagem-loja/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielCoruja/garagem-loja/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java_21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot_4.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-764ABC?style=flat-square&logo=redux&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
-![License](https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=flat-square)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_18-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ_4-FF6600?style=flat-square&logo=rabbitmq&logoColor=white)
 
-Loja virtual de demonstração com catálogo, busca, filtros, carrinho com cupons e frete grátis, e checkout com validação. Tudo roda no navegador, sem back-end.
+Peças e acessórios para elétricos clássicos. O carro da vitrine começa vazio, e cada peça que entra no carrinho voa da prateleira para o lugar dela.
 
-**🔗 Acesse:** https://gabrielcoruja.github.io/shopping_cart/
+A Loja é um dos quatro sistemas da [Garagem Coruja](https://github.com/GabrielCoruja/garagem-central). Cada um tem o próprio servidor e o próprio banco, e eles só conversam por mensagens no RabbitMQ.
 
-![Catálogo da Loja Coruja](docs/screenshot.png)
+**Abra a demonstração: https://gabrielcoruja.github.io/garagem-loja/**
 
-## Funcionalidades
+Ela roda sem instalar nada, com os quatro back-ends simulados no navegador. Nenhum pagamento é feito.
 
-- **Catálogo** com 12 produtos em 5 categorias
-- **Busca** por nome ou descrição, **filtro por categoria** e **ordenação** por preço, nome ou avaliação
-- **Carrinho** em painel lateral:
-  - aumentar, diminuir ou remover itens, respeitando o limite de estoque de cada produto
-  - barra de progresso até o **frete grátis** (a partir de R$ 199)
-  - **cupons de desconto**: `CORUJA10` (10%), `BEMVINDO20` (R$ 20 a partir de R$ 100) e `FRETEGRATIS`
-- **Persistência**: o carrinho fica salvo no `localStorage` e volta quando você reabre a página
-- **Checkout** com validação de nome, e-mail, CEP (com máscara), endereço e forma de pagamento
-- **Confirmação do pedido** com número, itens e totais
-- **Acessibilidade**:
-  - navegação por teclado (o carrinho fecha com Esc)
-  - rótulos, `aria-live` no contador e foco no primeiro campo com erro
-- **Visual responsivo** e **modo escuro** automático, que segue o sistema
+![Loja com a prateleira de peças de um lado e, do outro, o carro da vitrine recebendo as peças do carrinho](docs/tela.webp)
 
-> É um projeto de demonstração: nenhum pagamento é processado e nenhum dado sai do navegador.
+## O que ela faz
 
-## Tecnologias
+- **Vitrine:** doze peças, com busca, categorias e ordenação. O estoque mostrado é o da Oficina e muda na hora.
+- **Carro que veste o carrinho:** rodas, motor, baterias e faróis aparecem no lugar certo. Com o kit completo, a carroceria desce.
+- **Pedido acompanhado ao vivo:** a Loja aceita na hora e espera a Oficina separar as peças. A tela muda quando a resposta chega.
+- **Recusa explicada:** se faltar peça, o pedido mostra qual faltou e quantas existem.
+- **Cupons e frete:** `CORUJA10` dá 10%, `BEMVINDO20` tira R$ 20 a partir de R$ 100 e `FRETEGRATIS` zera o frete, que já é grátis a partir de R$ 199.
 
-| Área | Ferramentas |
-| :-- | :-- |
-| Interface | React 19 e CSS próprio (sem framework de UI) |
-| Estado | Redux Toolkit (slices, selectors memorizados e ações compartilhadas entre slices) |
-| Rotas | React Router (HashRouter, compatível com o GitHub Pages) |
-| Linguagem e build | TypeScript (modo `strict`) e Vite |
-| Testes | Vitest e Testing Library |
-| Qualidade | ESLint (typescript-eslint e regras de hooks) |
-| CI/CD | GitHub Actions: lint, tipos, testes e build a cada PR, e deploy automático no GitHub Pages |
+## Como ela conversa com os outros
 
-## Decisões técnicas
+| Mensagem | Direção | O que acontece |
+| :-- | :-- | :-- |
+| `order.created` | sai para a Oficina | Pede para separar as peças |
+| `order.cancelled` | sai para a Oficina | O cliente desistiu ou o prazo venceu |
+| `stock.reserved`, `stock.rejected` | chegam da Oficina | O pedido é confirmado, ou recusado com o que faltou |
+| `stock.changed` | chega da Oficina | A vitrine mostra o estoque novo |
 
-- **Preços em centavos**: todos os valores são inteiros (`priceInCents`), o que evita erros de ponto flutuante como `0.1 + 0.2`. A formatação em reais acontece só na hora de exibir, com `Intl.NumberFormat`.
-- **Regras de negócio isoladas** em `src/utils/pricing.ts` (frete e cupons), como funções puras e fáceis de testar.
-- **O estado guarda só o essencial**: o carrinho guarda `{ productId, quantity }`, e subtotal, desconto e total são calculados por selectors (`createSelector`).
-- **Leitura segura do `localStorage`**: dados corrompidos, produtos que não existem mais ou quantidades acima do estoque são descartados ou ajustados ao carregar.
-- **Sem dependências externas em tempo de execução**: os produtos e as "imagens" (emojis) são locais, então o site não quebra se uma API ou imagem de terceiros sair do ar.
+- **Vende com a Oficina desligada:** o pedido espera na fila e anda quando ela volta. Sem resposta em 10 minutos, é cancelado sozinho.
+- **Caixa de saída:** a mensagem é gravada no banco junto com o pedido e só depois vai para o RabbitMQ. Se ele cair, a Loja continua vendendo.
+- **Caixa de entrada:** o número de cada mensagem lida fica anotado, então a segunda cópia não faz nada.
+- **Fila de erros:** três tentativas, com 5 segundos entre elas. Depois a mensagem vai para `store.dead` e as outras seguem.
 
-## Estrutura
+O formato das mensagens é o [CloudEvents](https://cloudevents.io/), e os testes conferem cada uma com o contrato que fica na central.
 
-```
-src/
-├── components/   # Header, filtros, card de produto, carrinho, resumo e cupom
-├── pages/        # catálogo, checkout (e validação), pedido confirmado e 404
-├── store/        # slices (cart, filters, orders, ui), selectors e persistência
-├── data/         # catálogo de produtos e categorias
-├── utils/        # formatação de preço e regras de frete e cupons
-└── test/         # configuração dos testes
-```
+## Rodar na sua máquina
 
-## Como executar
-
-**Pré-requisito:** Node.js 22.12 ou superior.
+Com Docker:
 
 ```sh
-git clone https://github.com/GabrielCoruja/shopping_cart.git
-cd shopping_cart
-npm install
-npm run dev
+git clone https://github.com/GabrielCoruja/garagem-loja.git
+cd garagem-loja
+docker compose up --build
 ```
 
-Abra http://localhost:5173/shopping_cart/.
-
-| Comando | O que faz |
+| Endereço | O que é |
 | :-- | :-- |
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Roda os testes |
-| `npm run coverage` | Testes com relatório de cobertura |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | Checagem de tipos |
-| `npm run build` | Build de produção em `dist/` |
+| http://localhost:8083 | Tela |
+| http://localhost:3003 | API |
+| http://localhost:3003/swagger-ui/index.html | Documentação da API |
+| http://localhost:15672 | Painel do RabbitMQ (guest, guest) |
 
-## Histórico
+Só com a Loja no ar, os pedidos ficam esperando a Oficina. Para ver a conversa inteira, use o [garagem-central](https://github.com/GabrielCoruja/garagem-central), que sobe os quatro sistemas juntos.
 
-A primeira versão (2020) foi um exercício de Redux com 3 produtos fixos e uma action por produto. Esta versão reescreve o projeto com TypeScript, Redux Toolkit, testes e deploy automático.
+<details>
+  <summary>Sem Docker, com banco na memória</summary>
+
+Com Java 21 e Node.js 22 ou mais novo. O RabbitMQ é opcional: sem ele, as mensagens esperam no banco.
+
+```sh
+cd backend
+./mvnw spring-boot:run   # http://localhost:3003
+```
+
+```sh
+cd frontend
+npm install
+npm run dev              # http://localhost:5173, em demonstração
+```
+
+Para a tela usar a API, coloque o endereço dela em `frontend/public/config.js`.
+
+</details>
+
+## API
+
+| Método | Rota | O que faz |
+| :-- | :-- | :-- |
+| `GET` | `/products` | Catálogo com preço e estoque |
+| `POST` | `/orders` | Faz um pedido. Responde 202, porque a Oficina ainda vai separar |
+| `GET` | `/orders/{id}` | Situação do pedido: `PENDING`, `CONFIRMED`, `REJECTED` ou `CANCELLED` |
+| `POST` | `/orders/{id}/cancel` | Desiste do pedido e devolve as peças |
+| `GET` | `/stream` | Avisa a tela quando algo muda (SSE) |
+
+```sh
+curl -X POST http://localhost:3003/orders \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: pedido-da-bia-1" \
+  -d '{
+    "items": [{ "sku": "BRK-PAD", "quantity": 1 }],
+    "couponCode": "CORUJA10",
+    "customer": {
+      "name": "Bia Rocha", "email": "bia@email.com", "cep": "30110-000",
+      "address": "Rua A, 10", "city": "Belo Horizonte", "payment": "pix"
+    }
+  }'
+```
+
+## Por dentro
+
+```
+backend/src/main/java/com/gabriel/store/
+├── controller/   # rotas, dados de entrada e saída e tratamento de erros
+├── service/      # pedidos, preços, catálogo e prazo de resposta
+├── messaging/    # caixa de saída, caixa de entrada e filas do RabbitMQ
+├── entity/ e repository/
+└── stream/       # aviso para as telas abertas
+frontend/src/
+├── shelf/        # prateleira, etiquetas de LED e filtros
+├── car/          # o carro da vitrine e o voo das peças
+├── cart/         # carrinho, cupom e totais
+├── pages/        # catálogo, entrega e acompanhamento do pedido
+├── api/          # RTK Query e aviso de mudanças
+└── store/        # Redux: carrinho, filtros e pedidos deste navegador
+```
+
+- **O preço vem do servidor.** O navegador manda só o código e a quantidade. Mudar o valor na tela não muda o pedido.
+- **Clicar duas vezes não compra duas vezes.** A chave `Idempotency-Key` devolve o mesmo pedido, e a mesma chave com outro conteúdo é recusada.
+- **Dinheiro em centavos**, sempre inteiro. A conversão para reais acontece só na hora de mostrar.
+
+## Testes
+
+```sh
+cd backend && ./mvnw verify
+cd frontend && npm test
+```
+
+O primeiro comando roda também o Checkstyle, com o estilo do Google para Java. A cada push, o GitHub Actions repete os dois e liga a API com PostgreSQL e RabbitMQ de verdade.
+
+## História
+
+A primeira versão, de 2020, foi um exercício de Redux com três produtos fixos. A segunda virou uma loja completa, mas com preços e pedidos só no navegador. Esta ganhou o servidor, o estoque de verdade e o carro da vitrine.
 
 ## Licença
 
-Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
-
----
+MIT. Veja [LICENSE](LICENSE).
 
 Feito por [Gabriel Dalseco](https://www.linkedin.com/in/gabrieldalseco/).
